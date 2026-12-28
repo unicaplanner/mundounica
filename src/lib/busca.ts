@@ -16,7 +16,7 @@ export async function buscar(texto: string): Promise<GrupoBusca[]> {
   const tem = { contains: q, mode: "insensitive" as const };
   const n = LIMITE + 1;
 
-  const [produtos, materiais, fornecedores, conteudos, criadoras, campanhas, tarefas, tarefasMkt] = await Promise.all([
+  const [produtos, materiais, fornecedores, conteudos, criadoras, campanhas, tarefas, tarefasMkt, assinantes, edicoes] = await Promise.all([
     prisma.produto.findMany({ where: { title: tem }, select: { id: true, title: true, tipo: true }, orderBy: { title: "asc" }, take: n }),
     prisma.material.findMany({ where: { nome: tem }, select: { id: true, nome: true, unidade: true }, orderBy: { nome: "asc" }, take: n }),
     prisma.fornecedor.findMany({ where: { nome: tem }, select: { id: true, nome: true }, orderBy: { nome: "asc" }, take: n }),
@@ -45,6 +45,13 @@ export async function buscar(texto: string): Promise<GrupoBusca[]> {
       orderBy: { prazo: "asc" },
       take: n,
     }),
+    prisma.ubAssinante.findMany({
+      where: { OR: [{ nome: tem }, { email: tem }] },
+      select: { id: true, nome: true, status: true },
+      orderBy: { nome: "asc" },
+      take: n,
+    }),
+    prisma.ubEdicao.findMany({ where: { tema: tem }, select: { id: true, tema: true, mes: true }, orderBy: { mes: "desc" }, take: n }),
   ]);
 
   const grupo = (modulo: string, rotulo: string, itens: ResultadoBusca[]): GrupoBusca => ({
@@ -86,6 +93,8 @@ export async function buscar(texto: string): Promise<GrupoBusca[]> {
       }))
     ),
     grupo("Marketing", "Campanhas", campanhas.map((c) => ({ titulo: c.nome, href: `/marketing/parcerias/campanhas/${c.id}` }))),
+    grupo("Unica Box", "Assinantes", assinantes.map((a) => ({ titulo: a.nome, detalhe: a.status, href: `/unicabox/assinantes/${a.id}` }))),
+    grupo("Unica Box", "Edições", edicoes.map((e) => ({ titulo: e.tema, detalhe: e.mes, href: `/unicabox/edicoes/${e.id}` }))),
     grupo("Financeiro", "Produtos", produtos.map((p) => ({ titulo: p.title, href: `/financeiro/produtos/${p.id}` }))),
     grupo("Financeiro", "Materiais", materiais.map((m) => ({ titulo: m.nome, detalhe: m.unidade, href: `/financeiro/materiais/${m.id}` }))),
     grupo("Financeiro", "Fornecedores", fornecedores.map((f) => ({ titulo: f.nome, href: `/financeiro/fornecedores/${f.id}` }))),

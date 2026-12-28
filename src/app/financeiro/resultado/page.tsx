@@ -89,6 +89,7 @@ export default async function ResultadoPage({ searchParams }: PageProps<"/financ
                   Vendas
                   <span className="block text-xs font-normal text-muted">
                     {atual.pedidos} pedidos · já com os cupons descontados, sem o frete
+                    {atual.unicaBox > 0 && ` · inclui ${formatarReais(atual.unicaBox)} de Unica Box no Mercado Pago/pix`}
                   </span>
                 </td>
                 <td className="py-2 text-right align-top font-semibold tabular-nums text-ink">{formatarReais(atual.vendas)}</td>

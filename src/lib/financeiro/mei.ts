@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { boxForaDoShopifyPorMes } from "@/lib/unicabox/financeiro";
 
 // Teto de faturamento do MEI por ano-calendario (jan-dez). Se a lei mudar, e
 // so trocar aqui.
@@ -34,7 +35,10 @@ export async function carregarMei(): Promise<Mei> {
     where: { mes: { gte: `${ano - 1}-01`, lte: `${ano}-12` } },
     select: { mes: true, receita: true, frete: true },
   });
-  const porMes = new Map(linhas.map((l) => [l.mes, l.receita.toNumber()]));
+  // Unica Box paga no Mercado Pago e no pix tambem e faturamento do MEI.
+  const box = await boxForaDoShopifyPorMes().catch(() => new Map<string, { receita: number }>());
+  const porMes = new Map(linhas.map((l) => [l.mes, l.receita.toNumber() + (box.get(l.mes)?.receita ?? 0)]));
+  for (const [mes, b] of box) if (!porMes.has(mes) && mes >= `${ano - 1}-01`) porMes.set(mes, b.receita);
   const fretePorMes = new Map(linhas.map((l) => [l.mes, l.frete.toNumber()]));
   const chave = (a: number, m: number) => `${a}-${String(m).padStart(2, "0")}`;
 

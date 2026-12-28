@@ -117,6 +117,14 @@ export default async function HubPage({ searchParams }: PageProps<"/">) {
         />
         <ModuleCard
           className="sm:col-span-3"
+          variant="active"
+          monogram="UB"
+          title="Unica Box"
+          description="Assinantes do Shopify, Mercado Pago e pix: edição do mês, envios, cobranças e margem."
+          href="/unicabox"
+        />
+        <ModuleCard
+          className="sm:col-span-3"
           variant="ghost"
           monogram="FI"
           title="Feedbacks e ideias de produto"

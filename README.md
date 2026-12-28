@@ -167,6 +167,39 @@ Unica Planner. Módulos ativos:
   - Se um módulo der erro ao carregar, o resto aparece e a tela avisa qual
     ficou de fora.
 
+- **Unica Box** (`/unicabox`) — gestão da assinatura mensal de papelaria,
+  mesmo login. Junta as assinantes das três formas de pagamento:
+  - **Shopify (Seal Subscriptions)**: o sync lê os pedidos com item
+    "Unica Box" dos últimos 13 meses (renovação do Seal = pedido com
+    `_sealsubscription_id`). O token do Hub **não lê nome, e-mail nem
+    endereço** da cliente (dado pessoal bloqueado pelo plano da loja): isso
+    entra pelo CSV do segmento **Assinantes Unica Box** (Shopify → Clientes →
+    segmento → Exportar), enviado na aba Assinantes. A importação também
+    completa a ficha da mesma pessoa no Mercado Pago (e-mail ou nome).
+    Sem pedido pago há mais de 45 dias, a assinante do Shopify vira "pausada".
+  - **Mercado Pago**: `/preapproval/search` + `/authorized_payments/search`
+    (mesma lógica da Central de Produção), status da assinatura e cobranças
+    pagas, falhas e estornos. Precisa de `MP_ACCESS_TOKEN`.
+  - **Pix / manual**: cadastro à mão e "Registrar pagamento".
+  - Abas: Visão do mês (ativas, pagas × pendentes, custo e margem da edição),
+    Assinantes (ficha com endereço, tamanho A5/Personal, formato, personalização),
+    Edições e envios (tema, itens com fornecedor, custo, unidades por caixa,
+    prazo e etapa; lista de envios = ativas + quem pagou no mês, com etapa e
+    rastreio) e Cobranças do mês. Status mudado à mão fica travado (o sync não
+    desfaz). Lógica em `src/lib/unicabox/`, gravações em
+    `src/app/unicabox/actions.ts` (Server Actions, cada uma confere o login).
+  - **Pagamento → box** (`src/lib/unicabox/boxes.ts`): `UbCobranca.box` é a
+    edição que o pagamento cobre (mês do pagamento, ou o seguinte se a ficha
+    diz "paga adiantado"; dois pagamentos nunca cobrem a mesma box). "Fixar
+    box" trava a escolha. Visão do mês, Cobranças e lista de envios usam a box;
+    o Financeiro usa o mês do pagamento.
+  - Links do Seal enviados e não pagos (rascunhos do Shopify) aparecem como
+    cobrança pendente. Nota fiscal: marcação manual em cada envio.
+  - Financeiro: `src/lib/unicabox/financeiro.ts` soma Mercado Pago e pix no
+    Resultado do mês e no medidor do MEI (os do Seal já são pedidos do Shopify).
+  - O Portal da assinante (projeto separado, `Portal Unica Box`) ganha um
+    link nas abas quando `NEXT_PUBLIC_UNICABOX_PORTAL_URL` estiver definido.
+
 Feedbacks e ideias de produto aparece como "em breve" e será construído em
 outra conversa.
 
@@ -206,6 +239,10 @@ para a visão completa da plataforma e o plano das próximas fases.
      Central de Produção
    - `PARCERIAS_FORM_TOKEN`: texto longo e aleatório (senha do Apps Script
      do formulário de permuta)
+   - `MP_ACCESS_TOKEN`: o mesmo da Central de Produção (Unica Box: lê as
+     assinaturas e cobranças do Mercado Pago)
+   - `NEXT_PUBLIC_UNICABOX_PORTAL_URL` (opcional): endereço do Portal da
+     assinante, quando ele estiver no ar
    - `ANTHROPIC_API_KEY` (opcional): liga a análise de propostas pelo Claude
 5. Instale as dependências, crie as tabelas no schema de teste e rode o app:
 
@@ -254,6 +291,8 @@ para a visão completa da plataforma e o plano das próximas fases.
   `scripts/marketing-importar.mjs` — módulo Marketing (mapa, calendário e tarefas).
 - `src/app/tarefas/`, `src/components/tarefas/`, `src/lib/tarefas/`,
   `src/app/api/tarefas/` — módulo Tarefas (organizador).
+- `src/app/unicabox/`, `src/components/unicabox/`, `src/lib/unicabox/` —
+  módulo Unica Box (tabelas `Ub*`; produção: `prisma/sql/2026-12-11-unicabox.sql`).
 - `prisma/schema.prisma` — tabelas do Financeiro, de Parcerias e do Marketing
   (`Mkt*`). Mudanças de banco em produção ficam em `prisma/sql/`.
 

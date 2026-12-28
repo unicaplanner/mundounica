@@ -15,6 +15,7 @@ const MODULOS: Item[] = [
   ...(CENTRAL_PRODUCAO_URL ? [{ href: CENTRAL_PRODUCAO_URL, rotulo: "Central de Produção", monograma: "CP", externo: true }] : []),
   { href: "/financeiro", rotulo: "Financeiro", monograma: "FN" },
   { href: "/marketing", rotulo: "Marketing", monograma: "MK" },
+  { href: "/unicabox", rotulo: "Unica Box", monograma: "UB" },
 ];
 
 // Telas sem menu: login e as paginas de impressao.

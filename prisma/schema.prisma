@@ -870,3 +870,175 @@ model MktData {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ---------------------------------------------------------------------------
+// Unica Box: assinatura mensal de papelaria. Assinantes vem do Shopify (Seal
+// Subscriptions: renovacao = pedido com _sealsubscription_id), do Mercado
+// Pago (assinatura recorrente /preapproval) ou sao cadastradas a mao (pix).
+// O sync so preenche o que a fonte sabe; o que a Lari digita (endereco,
+// tamanho, observacoes, status travado) nunca e sobrescrito.
+
+enum UbOrigem {
+  shopify
+  mercadopago
+  manual
+}
+
+enum UbStatusAssinante {
+  ativa
+  pausada
+  cancelada
+}
+
+enum UbStatusCobranca {
+  paga
+  pendente
+  falhou
+  estornada
+}
+
+enum UbStatusEdicao {
+  planejando
+  producao
+  montagem
+  enviada
+  encerrada
+}
+
+enum UbEtapaItem {
+  curadoria
+  orcamento
+  arte
+  impressao
+  pronto
+}
+
+enum UbEtapaEnvio {
+  aguardando
+  montada
+  despachada
+  entregue
+}
+
+model UbAssinante {
+  id        String   @id @default(cuid())
+  origem    UbOrigem
+  // shopify: id numerico da cliente; mercadopago: id da assinatura (preapproval)
+  externoId String?
+  sealId    String? // _sealsubscription_id, quando vem do Seal
+
+  nome     String
+  email    String?
+  telefone String?
+  endereco String?
+
+  plano   String? // "Unica Box", "UNICABOX-26"...
+  valor   Decimal? @db.Decimal(10, 2)
+  tamanho String? // "A5" ou "Personal"
+  formato String? // "Argolado" ou "Disc"
+
+  status          UbStatusAssinante @default(ativa)
+  statusTravado   Boolean           @default(false) // a Lari mudou a mao: o sync nao mexe
+  // O 1o pagamento cobre a box do mes seguinte (quem paga adiantado). Os
+  // pagamentos seguintes vao pras proximas boxes, em ordem.
+  pagaAdiantado   Boolean           @default(false)
+  desde           DateTime?
+  proximaCobranca DateTime?
+
+  personalizacao String? // escolhas dela (formulario)
+  observacoes    String?
+
+  cobrancas UbCobranca[]
+  envios    UbEnvio[]
+
+  sincronizadoEm DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([origem, externoId])
+  @@index([status])
+}
+
+model UbCobranca {
+  id          String      @id @default(cuid())
+  assinanteId String
+  assinante   UbAssinante @relation(fields: [assinanteId], references: [id], onDelete: Cascade)
+  origem      UbOrigem
+  externoId   String? // shopify: gid do pedido; mercadopago: id da cobranca
+
+  data        DateTime
+  mes         String // "2026-12", mes de referencia (fuso de Sao Paulo)
+  valor       Decimal          @db.Decimal(10, 2)
+  status      UbStatusCobranca @default(paga)
+  pedido      String? // "#1773", "MP-123456", "pix"
+  observacoes String?
+  // Box que esse pagamento cobre ("2027-01"), calculada em ordem
+  // (src/lib/unicabox/boxes.ts); travada = a Lari escolheu a mao.
+  box         String?
+  boxTravada  Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([origem, externoId])
+  @@index([assinanteId])
+  @@index([mes])
+  @@index([box])
+}
+
+model UbEdicao {
+  id          String         @id @default(cuid())
+  mes         String         @unique // "2026-12"
+  tema        String // "box NATAL"
+  descricao   String?
+  status      UbStatusEdicao @default(planejando)
+  dataEnvio   DateTime? // previsao de envio
+  guiaUrl     String? // PDF do guia (Drive)
+  observacoes String?
+
+  itens  UbItem[]
+  envios UbEnvio[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UbItem {
+  id            String      @id @default(cuid())
+  edicaoId      String
+  edicao        UbEdicao    @relation(fields: [edicaoId], references: [id], onDelete: Cascade)
+  nome          String
+  tipo          String? // "Peça principal", "Bloco", "Acessório", "Guia", "Embalagem"
+  fornecedor    String?
+  custoUnitario Decimal?    @db.Decimal(10, 2)
+  porCaixa      Int         @default(1) // quantas unidades vao em cada caixa
+  prazo         DateTime?
+  etapa         UbEtapaItem @default(curadoria)
+  observacoes   String?
+  posicao       Int         @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([edicaoId])
+}
+
+model UbEnvio {
+  id           String       @id @default(cuid())
+  edicaoId     String
+  edicao       UbEdicao     @relation(fields: [edicaoId], references: [id], onDelete: Cascade)
+  assinanteId  String
+  assinante    UbAssinante  @relation(fields: [assinanteId], references: [id], onDelete: Cascade)
+  etapa        UbEtapaEnvio @default(aguardando)
+  rastreio     String?
+  despachadoEm DateTime?
+  entregueEm   DateTime?
+  notaFiscal   Boolean      @default(false) // nota fiscal da box ja emitida
+  notaNumero   String?
+  observacoes  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([edicaoId, assinanteId])
+  @@index([assinanteId])
+}

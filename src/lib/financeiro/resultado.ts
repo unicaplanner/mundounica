@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { Custos, carregarCustos } from "./custo";
 import { carregarEnvio } from "./envio";
+import { boxForaDoShopifyPorMes } from "@/lib/unicabox/financeiro";
 
 // Resultado de cada mes com as vendas reais do Shopify (ResumoMensal +
 // VendaMensal) e os custos de hoje do sistema.
@@ -15,12 +16,16 @@ import { carregarEnvio } from "./envio";
 // = sobra pro pro-labore
 // - pro-labore desejado
 // = lucro do mes
+//
+// A Unica Box paga fora do Shopify (Mercado Pago e pix, modulo /unicabox)
+// soma nas vendas e nos pedidos; o custo dela e o custo por caixa da edicao.
 
 export type ResultadoMes = {
   mes: string; // "2026-09"
   parcial: boolean; // mes corrente
   pedidos: number;
-  vendas: number;
+  vendas: number; // inclui a Unica Box paga fora do Shopify
+  unicaBox: number; // parte das vendas: Unica Box no Mercado Pago e pix
   frete: number;
   produtos: number; // custo dos produtos vendidos sem mao de obra (inclui estimativa)
   maoDeObra: number;
@@ -49,7 +54,7 @@ const ehProLabore = (nome: string) => /pr[oó][\s-]?labore/i.test(nome);
 const ehDesconto = (nome: string) => /cupo|cupom|desconto/i.test(nome);
 
 export async function carregarResultados(): Promise<Resultados> {
-  const [resumos, vendas, custos, envio, despesas, fixos, config] = await Promise.all([
+  const [resumos, vendas, custos, envio, despesas, fixos, config, box] = await Promise.all([
     prisma.resumoMensal.findMany({ orderBy: { mes: "asc" } }),
     prisma.vendaMensal.findMany({ select: { mes: true, shopifyVariantId: true, quantidade: true, receita: true } }),
     carregarCustos(),
@@ -57,6 +62,7 @@ export async function carregarResultados(): Promise<Resultados> {
     prisma.despesaVariavel.findMany(),
     prisma.custoFixo.findMany(),
     prisma.configuracaoPrecificacao.findUnique({ where: { id: "unica" } }),
+    boxForaDoShopifyPorMes().catch(() => new Map<string, { receita: number; caixas: number; custo: number }>()),
   ]);
   const metas: Record<string, number> = {
     producao_propria: config?.margemProducao.toNumber() ?? 65,
@@ -112,28 +118,32 @@ export async function carregarResultados(): Promise<Resultados> {
   const mesAtual = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date());
 
   const meses = resumos.map((r): ResultadoMes => {
-    const vendasMes = r.receita.toNumber();
+    const vendasShopify = r.receita.toNumber();
+    const b = box.get(r.mes) ?? { receita: 0, caixas: 0, custo: 0 };
+    const vendasMes = vendasShopify + b.receita;
+    const pedidosMes = r.pedidos + b.caixas;
     const frete = r.frete.toNumber();
     const acum = porMes.get(r.mes) ?? { comCusto: 0, produtos: 0, maoDeObra: 0, metaPonderada: 0 };
-    const semCustoMes = Math.max(vendasMes - acum.comCusto, 0);
+    const semCustoMes = Math.max(vendasShopify - acum.comCusto, 0);
     const estProdutos = semCustoMes * razaoProdutos;
     const estMao = semCustoMes * razaoMao;
-    const produtos = acum.produtos + estProdutos;
+    const produtos = acum.produtos + estProdutos + b.custo;
     const maoDeObra = acum.maoDeObra + estMao;
-    const embalagem = envioPorPedido !== null ? r.pedidos * envioPorPedido : 0;
+    const embalagem = envioPorPedido !== null ? pedidosMes * envioPorPedido : 0;
     const taxasMes = ((vendasMes + frete) * taxasPct) / 100;
     const margem = vendasMes - produtos - maoDeObra - embalagem - taxasMes;
     const sobraProLabore = margem - fixosSemProLabore;
     return {
       mes: r.mes,
       parcial: r.mes === mesAtual,
-      pedidos: r.pedidos,
+      pedidos: pedidosMes,
       vendas: vendasMes,
+      unicaBox: b.receita,
       frete,
       produtos,
       maoDeObra,
       estimado: estProdutos + estMao,
-      coberturaPct: vendasMes > 0 ? (acum.comCusto / vendasMes) * 100 : 0,
+      coberturaPct: vendasMes > 0 ? ((acum.comCusto + b.receita) / vendasMes) * 100 : 0,
       embalagem,
       taxas: taxasMes,
       margem,
