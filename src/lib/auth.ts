@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ehAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 
 // O proxy ja barra quem nao esta logado, mas cada rota de API confere de
@@ -9,7 +10,7 @@ export async function getUsuario() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return user;
+  return ehAdmin(user) ? user : null;
 }
 
 export function erro(mensagem: string, status = 400) {

@@ -282,6 +282,9 @@ para a visão completa da plataforma e o plano das próximas fases.
 - `src/proxy.ts` — redireciona para `/login` quem não está autenticado (e
   vice-versa); renova a sessão da Supabase a cada request. No Next.js 16,
   `proxy.ts` substitui o antigo `middleware.ts`.
+- `src/lib/admin.ts` — só entra quem está em `ADMIN_EMAILS`: o Supabase é o
+  mesmo do portal das assinantes, então estar logado não basta. O proxy, as
+  rotas (`getUsuario`) e o login usam essa checagem.
 - `src/lib/supabase/client.ts` / `server.ts` — clientes Supabase para
   browser e para Server Components/Actions.
 - `src/app/login/` — tela e Server Action de login.
