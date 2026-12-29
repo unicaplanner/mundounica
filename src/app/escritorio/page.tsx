@@ -30,7 +30,7 @@ export default async function EscritorioPage() {
     <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
       <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">Escritório Unica</h1>
       <p className="mt-1 mb-6 text-sm text-muted">
-        Quem tem coisa pra hoje está trabalhando; quem precisa do seu OK levanta a plaquinha. Vem do módulo{" "}
+        Quem tem coisa pra hoje vai pra mesa; quem precisa do seu OK levanta a plaquinha. Toque em alguém pra abrir a ficha. Vem do módulo{" "}
         <Link href="/tarefas" className="underline hover:text-ink">
           Tarefas
         </Link>{" "}

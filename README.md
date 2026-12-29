@@ -201,12 +201,15 @@ Unica Planner. Módulos ativos:
     link nas abas quando `NEXT_PUBLIC_UNICABOX_PORTAL_URL` estiver definido.
 
 - **Escritório** (`/escritorio`), mesmo login. Página de planner com a equipe
-  em avatares: a Dona do Marketing (gerente) resume tudo e cada agente mostra
+  em avatares andando numa sala; tocar em alguém abre a ficha. A gerente resume tudo e cada agente mostra
   as tarefas da sua área, trabalhando, pedindo OK ou descansando. Quem cuida
   de qual categoria fica em `src/lib/escritorio/agentes.ts`; os desenhos, em
   `src/components/escritorio/avatar.ts`. A tela se atualiza sozinha; os
   agentes não executam nada. A plaquinha de recesso da sala de produção sai
   sozinha na data `VOLTA_DA_PRODUCAO` (`src/app/escritorio/page.tsx`).
+  O ADSon mostra o que a conversa de anúncios do Claude Code avisa em
+  `/api/escritorio/ads` (categoria Anúncios; senha no computador da Lari, só
+  a impressão digital fica no código).
 
 Feedbacks e ideias de produto aparece como "em breve" e será construído em
 outra conversa.

@@ -65,9 +65,9 @@ function rosto(estado: Cara){
   if(estado==='ok') return bochecha+olhos+L('M70,81 q8,-6 15,-1',INK,2.5)+L('M115,80 q8,-5 15,1',INK,2.5)+E(100,118,6,7,'#9c5a55');
   return bochecha+olhos+L('M90,115 q10,10 20,0',INK,3);
 }
-export function avatarSvg(nome: string, estado: Cara, comItem = true){
+export function avatarSvg(nome: string, estado: Cara, comItem = true, comFundo = true){
   const m = VISUAIS[nome];
-  let s=C(100,108,96,m.fundo)+cabeloAtras(m);
+  let s=(comFundo?C(100,108,96,m.fundo):"")+cabeloAtras(m);
   s+=P('M40,212 Q40,146 100,146 Q160,146 160,212 Z',m.roupa)+R(88,128,24,30,10,m.pele)+L('M82,150 q18,18 36,0','#fff',5);
   s+=C(52,100,9,m.pele)+C(148,100,9,m.pele)+E(100,94,49,47,m.pele)+cabeloFrente(m)+(m.fofa?rostoFofo(estado):rosto(estado));
   if(comItem) s+=item(m);

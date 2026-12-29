@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { AGENTES, type Estado, type Mesa } from "@/lib/escritorio/agentes";
+import { useEffect, useRef, useState } from "react";
+import { AGENTES, GERENTE, type Estado, type Mesa } from "@/lib/escritorio/agentes";
 import { avatarSvg, type Cara } from "./avatar";
 import css from "./escritorio.module.css";
+import { Sala } from "./Sala";
 import { SalaProducao } from "./SalaProducao";
 
 const ATUALIZAR_MS = 90_000;
@@ -61,6 +62,18 @@ function Bilhete({ mesa, vazio }: { mesa: Mesa; vazio?: string }) {
 
 export function Escritorio({ gerente, equipe, emRecesso }: { gerente: Mesa; equipe: Mesa[]; emRecesso: boolean }) {
   const router = useRouter();
+  const [aberto, setAberto] = useState<number | null>(null); // -1 = gerente
+  const painel = useRef<HTMLDialogElement>(null);
+  const ficha =
+    aberto === null
+      ? null
+      : aberto < 0
+        ? { ...GERENTE, mesa: gerente, vazio: undefined }
+        : { ...AGENTES[aberto], mesa: equipe[aberto] };
+
+  useEffect(() => {
+    if (aberto !== null && !painel.current?.open) painel.current?.showModal();
+  }, [aberto]);
 
   useEffect(() => {
     const atualizar = () => {
@@ -83,31 +96,31 @@ export function Escritorio({ gerente, equipe, emRecesso }: { gerente: Mesa; equi
         </p>
       </div>
 
-      <article className={`${css.cartao} mb-8 flex flex-col items-center gap-4 p-5 text-center sm:flex-row sm:text-left`}>
-        <span className={css.fita} style={{ background: "#6f6259" }} />
-        <Avatar nome="Dona do Marketing" estado={gerente.estado} className="w-36 shrink-0" />
-        <div className="min-w-0 flex-1 self-stretch">
-          <h3 className="font-serif text-xl font-semibold text-ink">Dona do Marketing</h3>
-          <p className="mb-2 text-xs text-muted">
-            Gerente · {gerente.total} pendências abertas, {gerente.hoje} pra hoje
-          </p>
-          <Selo estado={gerente.estado} />
-          <Bilhete mesa={gerente} />
-        </div>
-      </article>
+      <Sala gerente={gerente} equipe={equipe} aoAbrir={setAberto} />
 
-      <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
-        {AGENTES.map((a, i) => (
-          <li key={a.nome} className={`${css.cartao} ${css.adesivo} min-w-0 p-4 text-center`}>
-            <span className={css.fita} style={{ background: a.fita }} />
-            <Avatar nome={a.nome} estado={equipe[i].estado} className="mx-auto w-32" />
-            <h3 className="mt-1 font-serif text-lg font-semibold text-ink">{a.nome}</h3>
-            <p className="mb-2 text-xs text-muted">{a.papel}</p>
-            <Selo estado={equipe[i].estado} />
-            <Bilhete mesa={equipe[i]} vazio={a.vazio} />
-          </li>
-        ))}
-      </ul>
+      <dialog
+        ref={painel}
+        className={css.painel}
+        aria-labelledby="painel-nome"
+        onClose={() => setAberto(null)}
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+      >
+        {ficha && (
+          <div className="p-5 text-center">
+            <form method="dialog" className="text-right">
+              <button className="rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-ink">Fechar</button>
+            </form>
+            <Avatar nome={ficha.nome} estado={ficha.mesa.estado} className="mx-auto w-44" />
+            <h3 id="painel-nome" className="mt-2 font-serif text-2xl font-semibold text-ink">
+              {ficha.nome}
+            </h3>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{ficha.papel}</p>
+            <p className="mt-1 mb-3 text-sm text-ink">{ficha.bio}</p>
+            <Selo estado={ficha.mesa.estado} />
+            <Bilhete mesa={ficha.mesa} vazio={ficha.vazio} />
+          </div>
+        )}
+      </dialog>
 
       <SalaProducao emRecesso={emRecesso} />
     </section>
