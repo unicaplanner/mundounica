@@ -92,6 +92,14 @@ export default async function HubPage({ searchParams }: PageProps<"/">) {
           href="/tarefas"
         />
         <ModuleCard
+          className="sm:col-span-6"
+          variant="active"
+          monogram="EU"
+          title="Escritório Unica"
+          description="A equipe em pixel art: quem tem coisa pra hoje e quem precisa do seu OK."
+          href="/escritorio"
+        />
+        <ModuleCard
           className="sm:col-span-3"
           variant="active"
           monogram="CP"

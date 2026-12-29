@@ -12,6 +12,7 @@ type Item = { href: string; rotulo: string; monograma: string; externo?: boolean
 const MODULOS: Item[] = [
   { href: "/", rotulo: "Início", monograma: "MU" },
   { href: "/tarefas", rotulo: "Tarefas", monograma: "TF" },
+  { href: "/escritorio", rotulo: "Escritório", monograma: "EU" },
   ...(CENTRAL_PRODUCAO_URL ? [{ href: CENTRAL_PRODUCAO_URL, rotulo: "Central de Produção", monograma: "CP", externo: true }] : []),
   { href: "/financeiro", rotulo: "Financeiro", monograma: "FN" },
   { href: "/marketing", rotulo: "Marketing", monograma: "MK" },
