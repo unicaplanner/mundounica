@@ -114,7 +114,12 @@ export function Sala({ gerente, equipe, aoAbrir }: { gerente: Mesa; equipe: Mesa
   const y = (v: number) => `${(v / planta.altura) * 100}%`;
 
   return (
-    <div className={css.sala} style={{ aspectRatio: `${planta.largura} / ${planta.altura}` }}>
+    <div className={css.sala} style={{
+        aspectRatio: `${planta.largura} / ${planta.altura}`,
+        // no computador a sala inteira cabe na altura da tela
+        maxWidth: emPe ? undefined : `${(88 * planta.largura) / planta.altura}vh`,
+        marginInline: "auto",
+      }}>
       <div className={css.parede} style={{ height: y(150) }}>
         {[12, 50, 88].map((p) => (
           <span key={p} className={css.janela} style={{ left: `${p}%` }} />
