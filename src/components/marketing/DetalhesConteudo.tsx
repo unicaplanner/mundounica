@@ -4,7 +4,7 @@ import { AcoesConteudo, CopiarTexto, LinkCanva } from "@/components/marketing/Ac
 import { FerramentasConteudo } from "@/components/marketing/FerramentasConteudo";
 import { CANAIS, STATUS } from "@/lib/marketing/rotulos";
 import { dataCurta, dataLonga } from "@/lib/marketing/datas";
-import { preencher, type CampanhaDados } from "@/lib/marketing/campanhas";
+import { diaDosPrazos, preencher, type CampanhaDados } from "@/lib/marketing/campanhas";
 
 // Tudo sobre um conteudo: usado na ficha (pagina inteira) e no post-it
 // ampliado do calendario. Sem hooks, entao serve nos dois lados.
@@ -40,9 +40,12 @@ export function DetalhesConteudo({ c }: { c: ConteudoCompleto }) {
     .join("\n\n");
   // Marcadores ([QTD], [DESCONTO], [ULTIMO DIA]...) trocados pelos dados da campanha.
   const camp = c.campanhaInfo ?? null;
-  const legenda = c.legenda ? preencher(c.legenda, camp, c.prazoFilaDias) : null;
-  const cta = c.cta ? preencher(c.cta, camp, c.prazoFilaDias) : null;
+  const hoje = diaDosPrazos(c);
+  const legenda = c.legenda ? preencher(c.legenda, camp, c.prazoFilaDias, hoje) : null;
+  const cta = c.cta ? preencher(c.cta, camp, c.prazoFilaDias, hoje) : null;
   const faltando = [...new Set([...(legenda?.faltando ?? []), ...(cta?.faltando ?? [])])];
+  const encerrado = !!legenda?.prazoEncerrado || !!cta?.prazoEncerrado;
+  const vencidas = legenda?.regioesVencidas.length ? legenda.regioesVencidas : (cta?.regioesVencidas ?? []);
   const legendaCompleta = [legenda?.texto, c.hashtags].filter(Boolean).join("\n\n");
   const rotuloLegenda = c.canal === "email" ? "Texto do e-mail" : c.canal === "youtube" ? "Descrição do vídeo" : "Legenda";
 
@@ -87,7 +90,7 @@ export function DetalhesConteudo({ c }: { c: ConteudoCompleto }) {
       </section>
 
       {(camp || faltando.length > 0) && (
-        <section className={`flex flex-col gap-2 rounded-2xl p-4 sm:p-5 ${faltando.length ? "bg-atencao-soft" : "bg-ok-soft"}`}>
+        <section className={`flex flex-col gap-2 rounded-2xl p-4 sm:p-5 ${encerrado ? "bg-alerta-soft" : faltando.length ? "bg-atencao-soft" : "bg-ok-soft"}`}>
           {camp ? (
             <p className="text-sm text-ink">
               Campanha:{" "}
@@ -99,6 +102,22 @@ export function DetalhesConteudo({ c }: { c: ConteudoCompleto }) {
           ) : (
             <p className="text-sm text-ink">Este post não está ligado a nenhuma campanha (Editar › Campanha).</p>
           )}
+          {encerrado ? (
+            <p className="text-sm text-alerta">
+              <strong>Não poste nem envie este texto como está:</strong> todos os prazos de pedido desta campanha já venceram. Reescreva sem a
+              promessa de entrega ou{" "}
+              <Link href="/marketing/campanhas" className="underline">
+                atualize os prazos na campanha
+              </Link>
+              .
+            </p>
+          ) : (
+            vencidas.length > 0 && (
+              <p className="text-sm text-ink">
+                Fora do texto porque o prazo já venceu: {vencidas.map((r) => `${r.regiao} (${dataCurta(r.ultimoDia)})`).join(", ")}.
+              </p>
+            )
+          )}
           {faltando.length > 0 ? (
             <p className="text-sm text-atencao">
               Falta preencher antes de postar: <strong>{faltando.join(", ")}</strong>.{" "}
@@ -108,7 +127,7 @@ export function DetalhesConteudo({ c }: { c: ConteudoCompleto }) {
                 </Link>
               )}
             </p>
-          ) : legenda?.usados.length ? (
+          ) : !encerrado && legenda?.usados.length ? (
             <p className="text-xs text-ok">A legenda já está com os dados da campanha.</p>
           ) : null}
         </section>

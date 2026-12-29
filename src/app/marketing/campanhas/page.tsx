@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { EditarCampanha, NovaCampanha, NovaData, TirarData } from "@/components/marketing/CampanhasEditor";
 import { carregarFila } from "@/lib/marketing/alertas";
-import { lerPrazosRegiao, preencher, resumoCampanha } from "@/lib/marketing/campanhas";
+import { diaDosPrazos, lerPrazosRegiao, preencher, resumoCampanha, situacaoPrazos } from "@/lib/marketing/campanhas";
 import { dataCurta, diaISO } from "@/lib/marketing/datas";
 
 export const dynamic = "force-dynamic";
@@ -52,9 +52,14 @@ export default async function CampanhasPage({ searchParams }: PageProps<"/market
 
       {campanhas.map((c) => {
         const regioes = lerPrazosRegiao(c.prazosRegiao);
-        const faltandoPorPost = c.conteudos
-          .map((p) => ({ p, faltando: preencher(`${p.legenda ?? ""}\n${p.cta ?? ""}\n${JSON.stringify(p.roteiro ?? "")}`, resumoCampanha(c), prazoFila).faltando }))
-          .filter((x) => x.faltando.length);
+        const prazos = situacaoPrazos(c);
+        const encerrado = prazos.encerrado ? " (vencido)" : "";
+        const preenchidos = c.conteudos.map((p) => ({
+          p,
+          ...preencher(`${p.legenda ?? ""}\n${p.cta ?? ""}\n${JSON.stringify(p.roteiro ?? "")}`, resumoCampanha(c), prazoFila, diaDosPrazos(p)),
+        }));
+        const faltandoPorPost = preenchidos.filter((x) => x.faltando.length);
+        const comPrazoEncerrado = preenchidos.filter((x) => x.prazoEncerrado);
         return (
           <section key={c.id} className={`flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:p-5 ${c.arquivadoEm ? "opacity-60" : ""}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -72,7 +77,7 @@ export default async function CampanhasPage({ searchParams }: PageProps<"/market
                 ["Lote", c.quantidade != null ? String(c.quantidade) : null],
                 ["Frete grátis acima de", c.freteGratisAcima != null ? `R$ ${Number(c.freteGratisAcima)}` : null],
                 ["Prazo de produção", `${c.prazoProducaoDias ?? prazoFila ?? "?"} dias úteis${c.prazoProducaoDias ? "" : " (da fila)"}`],
-                ["Último dia pra pedir", c.ultimoDiaPedido ? dataCurta(c.ultimoDiaPedido) : regioes.map((r) => `${r.regiao} ${dataCurta(r.ultimoDia)}`).join(" · ") || null],
+                ["Último dia pra pedir", prazos.geral ? `${dataCurta(prazos.geral)}${encerrado}` : regioes.map((r) => `${r.regiao} ${dataCurta(r.ultimoDia)}${prazos.vencidas.some((x) => x.regiao === r.regiao) ? " (vencido)" : ""}`).join(" · ") || null],
               ].map(([k, val]) => (
                 <div key={k} className="flex gap-2">
                   <dt className="shrink-0 text-muted">{k}:</dt>
@@ -98,6 +103,18 @@ export default async function CampanhasPage({ searchParams }: PageProps<"/market
                 <p className="text-sm text-muted">Nenhum post ligado ainda. Ligue pela ficha do post (Editar › Campanha).</p>
               )}
             </div>
+            {comPrazoEncerrado.length > 0 && (
+              <div className="rounded-xl bg-alerta-soft p-3 text-sm text-ink">
+                <p className="font-semibold text-alerta">Prazo de pedido vencido: não poste nem envie como está</p>
+                <ul className="mt-1 flex flex-col gap-0.5">
+                  {comPrazoEncerrado.map(({ p }) => (
+                    <li key={p.id}>
+                      {dataCurta(p.data)} · {p.titulo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {faltandoPorPost.length > 0 && (
               <div className="rounded-xl bg-atencao-soft p-3 text-sm text-ink">
                 <p className="font-semibold text-atencao">Ainda falta preencher</p>
