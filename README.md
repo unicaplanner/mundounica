@@ -206,6 +206,13 @@ Unica Planner. Módulos ativos:
   cuida de qual categoria fica em `src/lib/escritorio/agentes.ts`. A tela se
   atualiza sozinha; os agentes não executam nada.
 
+- **Escritório** (`/escritorio`), mesmo login. Página de planner com a equipe
+  em avatares: a Dona do Marketing (gerente) resume tudo e cada agente mostra
+  as tarefas da sua área, trabalhando, pedindo OK ou descansando. Quem cuida
+  de qual categoria fica em `src/lib/escritorio/agentes.ts`; os desenhos, em
+  `src/components/escritorio/avatar.ts`. A tela se atualiza sozinha; os
+  agentes não executam nada.
+
 Feedbacks e ideias de produto aparece como "em breve" e será construído em
 outra conversa.
 

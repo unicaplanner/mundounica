@@ -9,6 +9,9 @@ import { carregarTarefas } from "@/lib/tarefas/carregar";
 export const metadata: Metadata = { title: "Escritório · Mundo da Unica" };
 export const dynamic = "force-dynamic";
 
+// A plaquinha de recesso da sala de producao sai sozinha neste dia.
+const VOLTA_DA_PRODUCAO = "2027-01-04";
+
 export default async function EscritorioPage() {
   const supabase = await createClient();
   const {
@@ -24,10 +27,10 @@ export default async function EscritorioPage() {
   }).format(new Date());
 
   return (
-    <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-12">
       <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">Escritório Unica</h1>
       <p className="mt-1 mb-6 text-sm text-muted">
-        Quem tem coisa pra hoje vai pra mesa; quem precisa do seu OK fica amarelo. Vem do módulo{" "}
+        Quem tem coisa pra hoje está trabalhando; quem precisa do seu OK levanta a plaquinha. Vem do módulo{" "}
         <Link href="/tarefas" className="underline hover:text-ink">
           Tarefas
         </Link>{" "}
@@ -38,7 +41,7 @@ export default async function EscritorioPage() {
           Não deu pra carregar: {comErro.join(", ")}. O resto está aqui.
         </p>
       )}
-      <Escritorio mesas={montarMesas(tarefas, hoje)} />
+      <Escritorio {...montarMesas(tarefas, hoje)} emRecesso={hoje < VOLTA_DA_PRODUCAO} />
     </div>
   );
 }

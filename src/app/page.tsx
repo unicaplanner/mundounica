@@ -96,7 +96,7 @@ export default async function HubPage({ searchParams }: PageProps<"/">) {
           variant="active"
           monogram="EU"
           title="Escritório Unica"
-          description="A equipe em pixel art: quem tem coisa pra hoje e quem precisa do seu OK."
+          description="A equipe de hoje: quem está trabalhando e quem precisa do seu OK."
           href="/escritorio"
         />
         <ModuleCard
