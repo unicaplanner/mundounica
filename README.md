@@ -200,6 +200,12 @@ Unica Planner. Módulos ativos:
   - O Portal da assinante (projeto separado, `Portal Unica Box`) ganha um
     link nas abas quando `NEXT_PUBLIC_UNICABOX_PORTAL_URL` estiver definido.
 
+- **Escritório** (`/escritorio`), mesmo login. Escritório em pixel art que
+  mostra o módulo Tarefas por área: cada agente vai pra mesa quando a área
+  dele tem coisa pra hoje e fica amarelo quando precisa do OK da Lari. Quem
+  cuida de qual categoria fica em `src/lib/escritorio/agentes.ts`. A tela se
+  atualiza sozinha; os agentes não executam nada.
+
 Feedbacks e ideias de produto aparece como "em breve" e será construído em
 outra conversa.
 
