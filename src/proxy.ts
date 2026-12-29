@@ -6,7 +6,8 @@ const PUBLIC_PATHS = ["/login"];
 
 // Chamadas de fora (sem login), protegidas por token na propria rota:
 // o Apps Script do Google Forms de permuta.
-const WEBHOOK_PATHS = ["/api/parcerias/formulario"];
+// e os avisos da conversa de anuncios pro Escritorio.
+const WEBHOOK_PATHS = ["/api/parcerias/formulario", "/api/escritorio/ads"];
 
 export async function proxy(request: NextRequest) {
   if (WEBHOOK_PATHS.includes(request.nextUrl.pathname)) {

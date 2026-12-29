@@ -1,5 +1,6 @@
 /* Pagina de planner: papel pontilhado, adesivos presos com fita. */
 .pagina {
+  width: 100%;
   border: 1px solid var(--border);
   border-radius: 28px;
   padding: 24px 18px 32px;
@@ -75,4 +76,137 @@
   font-size: clamp(20px, 5vw, 34px);
   font-weight: 600;
   color: #8a6121;
+}
+
+/* ---------- a sala ---------- */
+.sala {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 20px;
+  background: #e9dccb;
+}
+.parede {
+  position: absolute;
+  inset: 0 0 auto;
+  background: #f3ece1;
+  border-bottom: 4px solid #ddceb8;
+}
+.janela {
+  position: absolute;
+  top: 16%;
+  width: 11%;
+  height: 68%;
+  transform: translateX(-50%);
+  border: 0.8cqw solid #fff;
+  border-radius: 99px 99px 14px 14px;
+  background: #d6e4e6;
+}
+.tapete {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  border-radius: 50%/40%;
+  background: #f4ecdf;
+}
+.mesa {
+  position: absolute;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.tampo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34%;
+  border-radius: 99px;
+  background: #cda983;
+  box-shadow: 0 0.6cqw 0 #b99470;
+}
+.nome {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 99px;
+  background: #fffefb;
+  padding: 0.2em 0.8em;
+  font-size: clamp(9px, 1.5cqw, 14px);
+  font-weight: 700;
+  color: #4a4038;
+}
+.notebook,
+.caneca {
+  position: absolute;
+  bottom: 70%;
+}
+.notebook {
+  left: 50%;
+  width: 34%;
+  height: 130%;
+  transform: translateX(-50%);
+  border-radius: 14%;
+  background: #d8d2c8;
+}
+.caneca {
+  right: 12%;
+  width: 10%;
+  height: 80%;
+  border-radius: 20% 20% 45% 45%;
+  background: #d9a9a0;
+}
+.boneco {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  transition-property: left, top;
+  transition-timing-function: linear;
+  cursor: pointer;
+}
+.corpo {
+  display: block;
+}
+.corpo > .avatar {
+  display: block;
+}
+.pes {
+  display: block;
+  width: 46%;
+  height: 1.6cqw;
+  margin: -1px auto 0;
+  background:
+    radial-gradient(closest-side, #6d5a4c 95%, transparent) left / 45% 100% no-repeat,
+    radial-gradient(closest-side, #6d5a4c 95%, transparent) right / 45% 100% no-repeat;
+}
+.andando .corpo {
+  animation: passo 0.45s ease-in-out infinite;
+}
+.boneco:hover .corpo,
+.boneco:focus-visible .corpo {
+  filter: drop-shadow(0 0 6px #e3b65f);
+}
+@keyframes passo {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5%) rotate(3deg);
+  }
+}
+.painel {
+  margin: auto;
+  width: min(92vw, 380px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: #fffefb;
+}
+.painel::backdrop {
+  background: rgba(43, 38, 32, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .andando .corpo {
+    animation: none;
+  }
 }

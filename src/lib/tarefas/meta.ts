@@ -18,6 +18,7 @@ export type Categoria = { valor: string; rotulo: string; cor: string; href?: str
 
 export const CATEGORIAS: Categoria[] = [
   { valor: "marketing", rotulo: "Marketing", cor: "var(--rosa)", href: "/marketing/calendario" },
+  { valor: "anuncios", rotulo: "Anúncios", cor: "var(--azul)" },
   { valor: "parcerias", rotulo: "Parcerias", cor: "var(--azul)", href: "/marketing/parcerias" },
   { valor: "financeiro", rotulo: "Financeiro", cor: "var(--ok)", href: "/financeiro" },
   { valor: "producao", rotulo: "Produção", cor: "var(--alerta)" },

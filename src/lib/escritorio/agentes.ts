@@ -2,22 +2,28 @@
 // categorias do modulo Tarefas. Sem Prisma: usado no servidor e na tela.
 import { aberta, diasEntre, textoPrazo, type TarefaUnificada } from "@/lib/tarefas/meta";
 
-type Agente = { nome: string; papel: string; categorias: string[]; fita: string; vazio?: string };
+type Agente = { nome: string; papel: string; categorias: string[]; fita: string; bio: string; vazio?: string };
+
+export const GERENTE = {
+  nome: "Dona do Marketing",
+  papel: "Gerente",
+  bio: "Distribui o trabalho, confere tudo e só leva pra você o que precisa do seu OK.",
+};
 
 export const AGENTES: Agente[] = [
-  { nome: "Luna", papel: "Atendimento", categorias: ["atendimento"], fita: "#d9a9a0" },
-  { nome: "Correio", papel: "E-mails e administrativo", categorias: ["administrativo", "geral"], fita: "#a9b8c2" },
-  { nome: "Frete", papel: "Produção e envios", categorias: ["producao"], fita: "#c7a77c" },
+  { nome: "Luna", bio: "Responde com calma e nunca esquece um direct.", papel: "Atendimento", categorias: ["atendimento"], fita: "#d9a9a0" },
+  { nome: "Correio", bio: "Organiza a caixa de entrada antes do café.", papel: "E-mails e administrativo", categorias: ["administrativo", "geral"], fita: "#a9b8c2" },
+  { nome: "Frete", bio: "Sabe o peso de cada caixa só de olhar.", papel: "Produção e envios", categorias: ["producao"], fita: "#c7a77c" },
   {
-    nome: "ADSon",
+    nome: "ADSon", bio: "Olha os números das campanhas todo santo dia.",
     papel: "Anúncios",
-    categorias: [],
+    categorias: ["anuncios"],
     fita: "#8fa3bd",
-    vazio: "Ainda não há tarefas de anúncios no Mundo da Unica.",
+    vazio: "Sem novidades da conversa de anúncios.",
   },
-  { nome: "Marcia Contente", papel: "Conteúdo de marketing", categorias: ["marketing"], fita: "#b5a7bd" },
-  { nome: "Estrela", papel: "Financeiro", categorias: ["financeiro"], fita: "#aebc9c" },
-  { nome: "Criadoras", papel: "Parcerias", categorias: ["parcerias"], fita: "#9fbcb5" },
+  { nome: "Marcia Contente", bio: "Tem sempre um roteiro novo na manga.", papel: "Conteúdo de marketing", categorias: ["marketing"], fita: "#b5a7bd" },
+  { nome: "Estrela", bio: "Confere cada centavo, com carinho.", papel: "Financeiro", categorias: ["financeiro"], fita: "#aebc9c" },
+  { nome: "Criadoras", bio: "Faz amizade com todo mundo que aparece.", papel: "Parcerias", categorias: ["parcerias"], fita: "#9fbcb5" },
 ];
 
 // waiting = precisa do OK da Lari; working = tem coisa pra hoje; idle = descansando.
@@ -27,7 +33,7 @@ export type ItemMesa = { id: string; titulo: string; href: string; externo: bool
 
 export type Mesa = { estado: Estado; total: number; hoje: number; ok: number; itens: ItemMesa[] };
 
-const MAX_ITENS = 3;
+const MAX_ITENS = 6;
 
 // Aprovacao entra na fila de "OK" quando o prazo esta a 3 dias ou menos.
 const pedeOk = (t: TarefaUnificada, hoje: string) =>
