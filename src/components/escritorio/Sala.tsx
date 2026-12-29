@@ -92,8 +92,8 @@ export function Sala({ gerente, equipe, aoAbrir }: { gerente: Mesa; equipe: Mesa
           if (estado !== "idle") return andar(b, planta.mesas[i]);
           const { x0, x1, y0, y1 } = planta.passeio;
           if (passear && !parado && Date.now() > b.chegaEm && Math.random() < 0.5)
-            return andar(b, { x: Math.min(x1, Math.max(x0, b.x + sorteio(-180, 180))), y: sorteio(y0, y1) });
-          const noTapete = b.y >= y0 && b.x >= x0 && b.x <= x1;
+            return andar(b, { x: descanso(planta, i).x + sorteio(-30, 30), y: sorteio(y0, y1) });
+          const noTapete = b.y >= y0 && Math.abs(b.x - descanso(planta, i).x) <= 30 && b.x >= x0 - 30 && b.x <= x1 + 30;
           return noTapete ? b : andar(b, descanso(planta, i));
         })
       );
