@@ -59,11 +59,15 @@ type Boneco = Ponto & { segundos: number; chegaEm: number };
 
 const sorteio = (a: number, b: number) => a + Math.random() * (b - a);
 
-// lugar de quem esta descansando, espalhado pelo tapete
-const descanso = (p: Planta, i: number): Ponto => ({
-  x: p.passeio.x0 + ((p.passeio.x1 - p.passeio.x0) * i) / 7,
-  y: i % 2 ? p.passeio.y1 : p.passeio.y0,
-});
+// lugar de quem esta descansando: o tapete inteiro dividido so entre eles
+const descanso = (p: Planta, lista: string[], i: number): Ponto => {
+  const vez = lista.slice(0, i).filter((e) => e === "idle").length;
+  const quantos = lista.filter((e) => e === "idle").length || 1;
+  return {
+    x: p.passeio.x0 + ((p.passeio.x1 - p.passeio.x0) * (vez + 0.5)) / quantos,
+    y: vez % 2 ? p.passeio.y1 : p.passeio.y0,
+  };
+};
 
 export function Sala({ gerente, equipe, aoAbrir }: { gerente: Mesa; equipe: Mesa[]; aoAbrir: (i: number) => void }) {
   const emPe = useSyncExternalStore(assinar, () => window.matchMedia(TELA_PEQUENA).matches, () => false);
@@ -88,13 +92,13 @@ export function Sala({ gerente, equipe, aoAbrir }: { gerente: Mesa; equipe: Mesa
     const mover = (passear: boolean) =>
       setBonecos((antes) =>
         lista.map((estado, i) => {
-          const b = antes?.[i] ?? { ...descanso(planta, i), segundos: 0, chegaEm: 0 };
+          const b = antes?.[i] ?? { ...descanso(planta, lista, i), segundos: 0, chegaEm: 0 };
           if (estado !== "idle") return andar(b, planta.mesas[i]);
           const { x0, x1, y0, y1 } = planta.passeio;
           if (passear && !parado && Date.now() > b.chegaEm && Math.random() < 0.5)
-            return andar(b, { x: descanso(planta, i).x + sorteio(-30, 30), y: sorteio(y0, y1) });
-          const noTapete = b.y >= y0 && Math.abs(b.x - descanso(planta, i).x) <= 30 && b.x >= x0 - 30 && b.x <= x1 + 30;
-          return noTapete ? b : andar(b, descanso(planta, i));
+            return andar(b, { x: descanso(planta, lista, i).x + sorteio(-15, 15), y: sorteio(y0, y1) });
+          const noTapete = b.y >= y0 && Math.abs(b.x - descanso(planta, lista, i).x) <= 15 && b.x >= x0 - 30 && b.x <= x1 + 30;
+          return noTapete ? b : andar(b, descanso(planta, lista, i));
         })
       );
 
