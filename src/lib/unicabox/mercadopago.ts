@@ -7,13 +7,26 @@ export function mercadoPagoConfigurado(): boolean {
   return !!process.env.MP_ACCESS_TOKEN;
 }
 
+// O Mercado Pago recusa rajadas (429 "local_rate_limited"): as consultas vao
+// com um intervalo e, quando ele recusa, espera e tenta de novo.
+const INTERVALO_MS = 200;
+const ESPERAS_429_MS = [1000, 2000, 4000, 8000];
+
+const esperar = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function mpGet<T>(path: string): Promise<T> {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("MP_ACCESS_TOKEN nao configurado.");
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
+  let res: Response;
+  for (let tentativa = 0; ; tentativa += 1) {
+    await esperar(INTERVALO_MS);
+    res = await fetch(`${API_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (res.status !== 429 || tentativa >= ESPERAS_429_MS.length) break;
+    await esperar(ESPERAS_429_MS[tentativa]);
+  }
   if (!res.ok) {
     const body = await res.text();
     throw new Error(`Mercado Pago respondeu ${res.status} em ${path.split("?")[0]}: ${body.slice(0, 200)}`);

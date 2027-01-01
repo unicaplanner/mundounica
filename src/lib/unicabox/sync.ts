@@ -153,7 +153,9 @@ async function sincronizarMercadoPago() {
     const existente = await prisma.ubAssinante.findUnique({
       where: { origem_externoId: { origem: "mercadopago", externoId: sub.id } },
     });
-    const email = existente?.email ?? (await buscarEmail(sub.id));
+    // So na primeira importacao: o Mercado Pago costuma devolver o e-mail vazio,
+    // e perguntar de novo a cada vez dobra as consultas.
+    const email = existente ? existente.email : await buscarEmail(sub.id);
 
     const assinante = existente
       ? await prisma.ubAssinante.update({
