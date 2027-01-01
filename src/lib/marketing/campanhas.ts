@@ -1,5 +1,5 @@
 import type { MktCampanha } from "@prisma/client";
-import { dataCurta, diaISO, somarDias } from "./datas";
+import { dataCurta, diaISO, hojeISO, somarDias } from "./datas";
 
 // Campanhas do Marketing: os dados da oferta preenchem os marcadores dos
 // posts ([OFERTA], [DESCONTO], [QTD], [ULTIMO DIA], [PRAZO]...) e o ultimo
@@ -81,17 +81,44 @@ function listaRegioes(regioes: PrazoRegiao[]) {
 // Botoes de e-mail ([Ver a colecao], [Ler o guia]) nao sao marcadores.
 const BOTAO = /^(VER|LER|ABRIR|ENTRAR|CONHECER|VOLTAR|COMPRAR|GARANTIR|QUERO|BOTAO)\b/;
 
-export type Preenchido = { texto: string; faltando: string[]; usados: string[] };
+// Separa os prazos que ainda valem dos que ja passaram. O ultimo dia conta
+// como valido o dia inteiro. O prazo geral, quando existe, vale pra todos.
+export function situacaoPrazos(c: Pick<CampanhaDados, "ultimoDiaPedido" | "prazosRegiao">, hoje: string = hojeISO()) {
+  const geral = c.ultimoDiaPedido ? diaISO(c.ultimoDiaPedido) : null;
+  const regioes = geral ? [] : lerPrazosRegiao(c.prazosRegiao);
+  const validas = regioes.filter((r) => r.ultimoDia >= hoje);
+  const vencidas = regioes.filter((r) => r.ultimoDia < hoje);
+  return {
+    geral,
+    validas,
+    vencidas,
+    encerrado: geral ? geral < hoje : regioes.length > 0 && validas.length === 0,
+  };
+}
+
+// O dia que vale pros prazos de um post: hoje. No publicado, o dia em que ele
+// saiu, pra ficha continuar mostrando o texto como foi ao ar.
+export function diaDosPrazos(p: { status: string; data: Date }) {
+  return p.status === "publicado" ? diaISO(p.data) : hojeISO();
+}
+
+// regioesVencidas: ficaram fora do texto. prazoEncerrado: o texto pede um
+// ultimo dia, mas todos ja passaram (nao da pra postar como esta).
+export type Preenchido = { texto: string; faltando: string[]; usados: string[]; regioesVencidas: PrazoRegiao[]; prazoEncerrado: boolean };
 
 // Troca os marcadores do texto pelos dados da campanha. O que nao tem valor
 // fica no texto como esta e entra em "faltando", pra aparecer como aviso.
-export function preencher(texto: string, c: CampanhaDados | null, prazoFilaDias?: number | null): Preenchido {
+// Prazo vencido nunca entra no texto: com todos vencidos, [ULTIMO DIA] fica
+// como esta e "prazoEncerrado" avisa.
+export function preencher(texto: string, c: CampanhaDados | null, prazoFilaDias?: number | null, hoje: string = hojeISO()): Preenchido {
   const faltando = new Set<string>();
   const usados = new Set<string>();
   let datas = 0;
 
   const prazoDias = c?.prazoProducaoDias ?? prazoFilaDias ?? null;
-  const regioes = lerPrazosRegiao(c?.prazosRegiao);
+  const prazos = c ? situacaoPrazos(c, hoje) : null;
+  const ultimoDia = !prazos || prazos.encerrado ? null : prazos.geral ? dataCurta(prazos.geral) : listaRegioes(prazos.validas) || null;
+  let pediuUltimoDia = false;
   const valor = (chave: string): string | null => {
     if (!c) return null;
     if (/^(OFERTA|CONDIC)/.test(chave)) return c.oferta;
@@ -108,15 +135,14 @@ export function preencher(texto: string, c: CampanhaDados | null, prazoFilaDias?
       return d ? dataCurta(d) : null;
     }
     if (chave.startsWith("ULTIMO DIA")) {
-      if (c.ultimoDiaPedido) return dataCurta(c.ultimoDiaPedido);
-      if (regioes.length) return listaRegioes(regioes);
-      return null;
+      pediuUltimoDia = true;
+      return ultimoDia;
     }
     if (chave.startsWith("PRAZO")) {
+      pediuUltimoDia = true;
       const partes: string[] = [];
       if (prazoDias) partes.push(`produção em até ${prazoDias} dias úteis`);
-      if (c.ultimoDiaPedido) partes.push(`pra chegar a tempo, peça até ${dataCurta(c.ultimoDiaPedido)}`);
-      else if (regioes.length) partes.push(`pra chegar a tempo, peça até ${listaRegioes(regioes)}`);
+      if (ultimoDia) partes.push(`pra chegar a tempo, peça até ${ultimoDia}`);
       return partes.length ? partes.join("; ") : null;
     }
     return null;
@@ -130,10 +156,17 @@ export function preencher(texto: string, c: CampanhaDados | null, prazoFilaDias?
       usados.add(todo);
       return v;
     }
-    faltando.add(todo);
+    // Prazo vencido nao e "a preencher": sai no aviso proprio (prazoEncerrado).
+    if (!(prazos?.encerrado && /^(ULTIMO DIA|PRAZO)/.test(sem(dentro)))) faltando.add(todo);
     return todo;
   });
-  return { texto: resultado, faltando: [...faltando], usados: [...usados] };
+  return {
+    texto: resultado,
+    faltando: [...faltando],
+    usados: [...usados],
+    regioesVencidas: pediuUltimoDia ? (prazos?.vencidas ?? []) : [],
+    prazoEncerrado: pediuUltimoDia && !!prazos?.encerrado,
+  };
 }
 
 // Campanha ativa num dia (pra marcar a faixa no calendario).
